@@ -84,7 +84,7 @@
 </header>
 <nav><div class="nav-inner">
   <div class="tabs" id="tabs" role="tablist"></div>
-  <input type="search" id="q" placeholder="상품 검색 (예: 딸기, 삼겹)">
+  <input type="search" id="q" placeholder="통합검색 (예: 딸기, 삼겹, 라면)">
 </div></nav>
 <main id="main"></main>
 <footer>매일 오전 9시 자동 업데이트 · 가격은 각 마트 전단 기준이며 매장 사정에 따라 다를 수 있습니다</footer>
@@ -114,13 +114,35 @@ function renderTabs() {
   el.querySelectorAll(".tab").forEach(b => b.onclick = () => { tab = b.dataset.id; renderTabs(); render(); });
 }
 
-function match(q, ...fields) { return !q || fields.some(f => String(f).includes(q)); }
+const norm = s => String(s ?? "").toLowerCase().replace(/\s+/g, "");
+function match(q, ...fields) { const n = norm(q); return !n || fields.some(f => norm(f).includes(n)); }
 
 function renderCompare(q) {
   if (DATA.marts.length < 2)
     return `<div class="empty">마트를 2곳 이상 등록하면<br>같은 상품의 가격 비교가 여기에 표시됩니다.</div>`;
   const groups = DATA.compare.filter(g => match(q, g.key, ...g.rows.map(r => r.name)));
-  if (!groups.length) return `<div class="empty">비교할 수 있는 상품이 없습니다.</div>`;
+  const groupHtml = groups.length ? renderGroups(groups)
+    : q ? "" : `<div class="empty">비교할 수 있는 상품이 없습니다.</div>`;
+  return groupHtml + (q ? renderSearchAll(q) : "");
+}
+
+// 검색어가 있으면 비교 품목 아래에 모든 마트의 상품 검색 결과를 가격순으로
+function renderSearchAll(q) {
+  const rows = DATA.lists.flat().filter(r => match(q, r.name, r.category)).sort((a, b) => a.price - b.price);
+  if (!rows.length) return `<div class="empty">'${esc(q)}' 검색 결과가 없습니다.</div>`;
+  return `<section class="card">
+    <h2><span>🔎 통합검색</span><span class="meta">${rows.length}개 · 가격 낮은 순</span></h2>
+    ${rows.map(r => `
+      <div class="row" data-go="${r.mart}:${r.idx}">
+        <div class="mart">${esc(martName(r.mart))} <span class="go">›</span></div>
+        <div><div class="name">${esc(r.name)}</div>
+          ${r.unitLabel ? `<div class="unit">${esc(r.unitLabel)}</div>` : ""}</div>
+        <div class="price"><b>${won(r.price)}</b>${chg(r)}${r.orig ? `<s>${won(r.orig)}</s>` : ""}</div>
+      </div>`).join("")}
+  </section>`;
+}
+
+function renderGroups(groups) {
   return groups.map(g => `
     <section class="card">
       <h2><span>${esc(g.key)}</span>${g.gap > 0 ? `<span class="gap">최대 ${g.gap}% 차이</span>` : ""}</h2>
