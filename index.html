@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 마트 전단 비교</title>
+<meta property="og:title" content="오늘의 마트 전단 비교">
+<meta property="og:description" content="동네 마트 전단을 모아 어디가 더 싼지 비교합니다">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1a1d21; --sub: #6b7280; --line: #e5e7eb;
+    --accent: #e11d48; --best: #059669; --best-bg: #ecfdf5; --chip: #eef2ff; --chip-text: #3730a3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111315; --card: #1b1e22; --text: #eef0f2; --sub: #9aa1ab; --line: #2b3036;
+      --accent: #fb7185; --best: #34d399; --best-bg: #0f2a22; --chip: #23264a; --chip-text: #c7d2fe;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  header { padding: 20px 16px 12px; max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .meta { color: var(--sub); font-size: 13px; }
+  .marts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .mart-chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--chip);
+    color: var(--chip-text); text-decoration: none; }
+  nav { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .nav-inner { max-width: 720px; margin: 0 auto; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .tab { flex: none; border: 0; background: none; padding: 8px 12px; border-radius: 8px; font: inherit;
+    font-size: 14px; color: var(--sub); cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--card); color: var(--text); font-weight: 700;
+    box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  input[type=search] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card); color: var(--text); font: inherit; font-size: 15px; }
+  main { max-width: 720px; margin: 0 auto; padding: 12px 16px 48px; }
+  .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 10px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .card h2 { font-size: 16px; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .gap { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .row { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: center;
+    padding: 8px; border-radius: 10px; }
+  .row.best { background: var(--best-bg); }
+  .row .mart { font-size: 12px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .name { font-size: 14px; line-height: 1.35; }
+  .row .unit { font-size: 12px; color: var(--sub); }
+  .price { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .price b { font-size: 15px; }
+  .row.best .price b { color: var(--best); }
+  .price s { display: block; font-size: 12px; color: var(--sub); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--best);
+    border-radius: 4px; padding: 1px 5px; margin-left: 4px; vertical-align: 1px; }
+  .note { font-size: 12px; color: var(--sub); margin: 6px 8px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .item { background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .item img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #fff; display: block; }
+  .item .body { padding: 8px 10px 10px; }
+  .item .name { font-size: 13px; line-height: 1.35; min-height: 2.7em; }
+  .item .cat { font-size: 11px; color: var(--sub); }
+  .item .price { text-align: left; margin-top: 4px; }
+  .item .price s { display: inline; margin-left: 4px; }
+  .off { color: var(--accent); font-weight: 700; font-size: 13px; margin-right: 4px; }
+  .empty { text-align: center; color: var(--sub); padding: 40px 12px; line-height: 1.6; }
+  footer { text-align: center; color: var(--sub); font-size: 12px; padding: 0 16px 32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>오늘의 마트 전단 비교</h1>
+  <div class="meta" id="meta"></div>
+  <div class="marts" id="marts"></div>
+</header>
+<nav><div class="nav-inner">
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <input type="search" id="q" placeholder="상품 검색 (예: 딸기, 삼겹)">
+</div></nav>
+<main id="main"></main>
+<footer>매일 오전 9시 자동 업데이트 · 가격은 각 마트 전단 기준이며 매장 사정에 따라 다를 수 있습니다</footer>
+
+<script>
+const DATA = {"marts": [{"store": "올스타푸드마켓 (미사점)", "date": "2026-12-07", "url": "http://2ms.kr/s/fY8U"}], "compare": [], "lists": [[{"mart": 0, "name": "다라딸기 500g/다라", "category": "일자별행사", "price": 9900, "orig": 14900, "unitLabel": "100g당 1,980원", "unitPrice": 1980.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/8b79a23d-97d9-4932-9d0c-c0960b083845.jpg"}, {"mart": 0, "name": "해남배추(3입) 1망", "category": "일자별행사", "price": 5990, "orig": 9900, "unitLabel": "입당 1,997원", "unitPrice": 1996.6666666666667, "unit": "입", "img": "https://img.tcdn.kr/WebLink/11954/1d6b085e-386d-4de3-80b5-42fac5472155.jpg"}, {"mart": 0, "name": "바나나 1봉", "category": "일자별행사", "price": 1990, "orig": 3990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/3675a263-1690-4e77-aa7b-f3cc1e88137b.jpg"}, {"mart": 0, "name": "다발무 1다발", "category": "일자별행사", "price": 3990, "orig": 7990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/6f09a842-29b3-4003-8990-9076e63d9223.jpg"}, {"mart": 0, "name": "밀감(L) 5kg/상자", "category": "일자별행사", "price": 9900, "orig": 15900, "unitLabel": "100g당 198원", "unitPrice": 198.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/f0418302-bf91-4480-a8bb-b667b9f65ee7.jpg"}, {"mart": 0, "name": "흙쪽파(큰단) 1단", "category": "일자별행사", "price": 4990, "orig": 5990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/7e82d615-d2e6-493a-810b-03e04b23a9d2.jpg"}, {"mart": 0, "name": "스테비아토마토 4팩", "category": "일자별행사", "price": 9900, "orig": 15900, "unitLabel": "팩당 2,475원", "unitPrice": 2475.0, "unit": "팩", "img": "https://img.tcdn.kr/WebLink/11954/3cb47f47-1e98-467b-9c1c-34aeb9f675c2.jpg"}, {"mart": 0, "name": "알타리무 4단", "category": "일자별행사", "price": 9900, "orig": 12900, "unitLabel": "단당 2,475원", "unitPrice": 2475.0, "unit": "단", "img": "https://s3.ap-northeast-2.amazonaws.com/products.key/main/0_알타리-1단_23009837_1.png"}, {"mart": 0, "name": "부사사과 7개", "category": "일자별행사", "price": 9900, "orig": 17900, "unitLabel": "개당 1,414원", "unitPrice": 1414.2857142857142, "unit": "개", "img": "https://img.tcdn.kr/WebLink/11954/71ef222b-30c8-42d1-9e33-863b74f89722.jpg"}, {"mart": 0, "name": "횟감통영생굴 1팩", "category": "일자별행사", "price": 10000, "orig": null, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/5ff7b2be-bc9d-461b-9729-1f9fa5c3f432.jpg"}, {"mart": 0, "name": "생물물메기 1마리", "category": "일자별행사", "price": 8000, "orig": null, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/fab17be0-22f0-423e-ab24-fc0cbc15830f.jpg"}, {"mart": 0, "name": "하이트)테라대캔알뜰팩(1인2개한정) 485ml*6입", "category": "일자별행사", "price": 7990, "orig": 10900, "unitLabel": "100ml당 275원", "unitPrice": 274.5704467353952, "unit": "100ml", "img": "https://img.tcdn.kr/WebLink/11954/7d3e44a1-c29a-4cdc-a770-40bed7ae5a53.jpg"}, {"mart": 0, "name": "홍갓 1단", "category": "야채문자상품", "price": 2990, "orig": 3990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/8342282f-f800-4060-9865-0a4e4c80a188.jpg"}, {"mart": 0, "name": "청갓 1단", "category": "야채문자상품", "price": 990, "orig": 3990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/8aafd235-39db-43de-8c32-a2053818ed29.jpg"}, {"mart": 0, "name": "천수무 1다발", "category": "야채문자상품", "price": 8990, "orig": 9900, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/8c463d56-fac5-4901-9a3d-e1b0b9382b9c.jpg"}, {"mart": 0, "name": "황토무 1개", "category": "야채문자상품", "price": 990, "orig": 1490, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/95d9be83-5021-4521-8a32-f9d08df859e1.jpg"}, {"mart": 0, "name": "맛타리버섯 1팩", "category": "야채문자상품", "price": 590, "orig": 990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/845197f2-8eda-4305-ba0d-ed02b4197373.jpg"}, {"mart": 0, "name": "새송이버섯 봉", "category": "야채문자상품", "price": 990, "orig": 1590, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/0c9fe364-1e5c-4f78-9289-97d54b5d1579.jpg"}, {"mart": 0, "name": "국산표고버섯 100g", "category": "야채문자상품", "price": 990, "orig": 1590, "unitLabel": "100g당 990원", "unitPrice": 990.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/09c23963-97e3-4ea3-8bf1-8c018aa56d21.jpg"}, {"mart": 0, "name": "시금치 1단", "category": "야채문자상품", "price": 1590, "orig": 2990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/8440009f-a473-4b91-b963-275debf47f56.jpg"}, {"mart": 0, "name": "영해초 1단", "category": "야채문자상품", "price": 2990, "orig": 3990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/4a4d057b-7584-4599-8257-8db8d61c8d10.jpg"}, {"mart": 0, "name": "늙은호박 1통", "category": "야채문자상품", "price": 3990, "orig": 5990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/ebd7e3a0-ddd4-4a57-92e3-2e0b54d02adb.jpg"}, {"mart": 0, "name": "신선왕란 30구/판", "category": "야채문자상품", "price": 6990, "orig": 9900, "unitLabel": "구당 233원", "unitPrice": 233.0, "unit": "구", "img": "https://img.tcdn.kr/WebLink/11954/7c3aeca9-6be5-46fe-b943-dde47039490d.jpg"}, {"mart": 0, "name": "호박고구마(쫄) 10kg/박스", "category": "야채문자상품", "price": 10900, "orig": 19900, "unitLabel": "100g당 109원", "unitPrice": 109.00000000000001, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/c6ce4b9c-a421-45a1-ae90-692b52a8e44f.jpg"}, {"mart": 0, "name": "밤고구마(쫄) 10kg", "category": "야채문자상품", "price": 9900, "orig": 15900, "unitLabel": "100g당 99원", "unitPrice": 99.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/bab08149-b9e0-4e08-83e6-020297def271.jpg"}, {"mart": 0, "name": "파프리카 3입/봉", "category": "야채문자상품", "price": 2590, "orig": 3990, "unitLabel": "입당 863원", "unitPrice": 863.3333333333334, "unit": "입", "img": "https://img.tcdn.kr/WebLink/11954/4ae5c38d-ad9b-419c-bf8a-05750a22e2ad.jpg"}, {"mart": 0, "name": "콜라비 1개", "category": "야채문자상품", "price": 990, "orig": 1990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/475501c0-11a3-4d42-a7a7-e88704973c3e.jpg"}, {"mart": 0, "name": "제스프리골드키위 10개", "category": "청과문자상품", "price": 9900, "orig": 14900, "unitLabel": "개당 990원", "unitPrice": 990.0, "unit": "개", "img": "https://img.tcdn.kr/WebLink/11954/db72684b-358d-4b44-85b4-1c3685620c8b.jpg"}, {"mart": 0, "name": "딸기(특) 1팩", "category": "청과문자상품", "price": 7990, "orig": 19900, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/f69fbf01-b183-4c35-a344-0e218e8b4bda.jpg"}, {"mart": 0, "name": "단감 12개", "category": "청과문자상품", "price": 10900, "orig": 15900, "unitLabel": "개당 908원", "unitPrice": 908.3333333333334, "unit": "개", "img": "https://img.tcdn.kr/WebLink/11954/794c91ef-79a1-43f2-b6bb-d852521e30df.jpg"}, {"mart": 0, "name": "알뜰사과(대) 봉", "category": "청과문자상품", "price": 8990, "orig": 9900, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/865e6397-0996-4187-85b7-cf119772e983.jpg"}, {"mart": 0, "name": "대추방울토마토(빨) 2팩", "category": "청과문자상품", "price": 6990, "orig": 9900, "unitLabel": "팩당 3,495원", "unitPrice": 3495.0, "unit": "팩", "img": "https://img.tcdn.kr/WebLink/11954/fc610d88-6809-4ed1-b08b-d389d16d8f71.jpg"}, {"mart": 0, "name": "시나노골드사과 8개", "category": "청과문자상품", "price": 9900, "orig": 17900, "unitLabel": "개당 1,238원", "unitPrice": 1237.5, "unit": "개", "img": "https://img.tcdn.kr/WebLink/11954/16d0bc8b-98f8-4e8f-bc7e-01396d9939bf.jpg"}, {"mart": 0, "name": "덕산다라딸기 1kg/다라", "category": "청과문자상품", "price": 19900, "orig": 22900, "unitLabel": "100g당 1,990원", "unitPrice": 1989.9999999999998, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/a8c82f83-8fce-4253-9888-860f41f2165c.jpg"}, {"mart": 0, "name": "용과 7개", "category": "청과문자상품", "price": 9900, "orig": 19900, "unitLabel": "개당 1,414원", "unitPrice": 1414.2857142857142, "unit": "개", "img": "https://img.tcdn.kr/WebLink/11954/c2f834df-ea0c-490d-bda4-855ff7ec15c3.jpg"}, {"mart": 0, "name": "골드파인애플(특) 1통", "category": "청과문자상품", "price": 2990, "orig": 4990, "unitLabel": null, "unitPrice": null, "unit": null, "img": "https://img.tcdn.kr/WebLink/11954/e52a57b7-bca7-4665-b5a6-2e0342687e1b.jpg"}, {"mart": 0, "name": "청송사과 2.5kg/박스", "category": "청과문자상품", "price": 13900, "orig": 19900, "unitLabel": "100g당 556원", "unitPrice": 556.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/df8477ce-fd39-4c65-9d07-13edb7672aad.jpg"}, {"mart": 0, "name": "밀감(m) 5kg/상자", "category": "청과문자상품", "price": 15900, "orig": 19900, "unitLabel": "100g당 318원", "unitPrice": 318.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/5d08c484-08af-4192-a654-7ad7921de319.jpg"}, {"mart": 0, "name": "완숙토마토 5kg/박스", "category": "청과문자상품", "price": 12900, "orig": 19900, "unitLabel": "100g당 258원", "unitPrice": 258.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/8c0d698b-cb7f-4471-9b06-66f5c90dd15e.jpg"}, {"mart": 0, "name": "한우1등급 채끝 구이용 100g", "category": "정육문자상품", "price": 10900, "orig": null, "unitLabel": "100g당 10,900원", "unitPrice": 10900.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/aa8ff7f6-340a-4068-ad7f-2838b05fd535.jpg"}, {"mart": 0, "name": "한우1+등급등심(구이/스테이크) 100g", "category": "정육문자상품", "price": 13900, "orig": null, "unitLabel": "100g당 13,900원", "unitPrice": 13900.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/6f373167-f118-4266-b71a-240ec8ea4f15.jpg"}, {"mart": 0, "name": "캐나다산보리먹은삼겹,목살(구이,수육용) 100g/각", "category": "정육문자상품", "price": 2290, "orig": null, "unitLabel": "100g당 2,290원", "unitPrice": 2290.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/79959fd5-5ff4-42f3-9839-8de1992d3698.jpg"}, {"mart": 0, "name": "흑마늘오리훈제슬라이스 400g", "category": "정육문자상품", "price": 9900, "orig": null, "unitLabel": "100g당 2,475원", "unitPrice": 2475.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/8e92bc06-88e9-40fe-b984-c067aed10fcf.jpg"}, {"mart": 0, "name": "생물갑오징어 4~6마리", "category": "수산문자상품", "price": 10000, "orig": null, "unitLabel": "마리당 1,667원", "unitPrice": 1666.6666666666667, "unit": "마리", "img": "https://img.tcdn.kr/WebLink/11954/7b54eb4d-636d-496d-843f-72528c7831ff.jpg"}, {"mart": 0, "name": "생물낙지 3마리", "category": "수산문자상품", "price": 12000, "orig": null, "unitLabel": "마리당 4,000원", "unitPrice": 4000.0, "unit": "마리", "img": "https://img.tcdn.kr/WebLink/11954/8f3afd73-36e9-4668-881e-3aa5d1545ee4.jpg"}, {"mart": 0, "name": "반건조백조기 8마리", "category": "수산문자상품", "price": 12900, "orig": null, "unitLabel": "마리당 1,612원", "unitPrice": 1612.5, "unit": "마리", "img": "https://img.tcdn.kr/WebLink/11954/6e0b1f20-d919-4f1b-9181-8a8b39e75ae1.jpg"}, {"mart": 0, "name": "오뚜기)진라면매운맛멀티 5입", "category": "공산문자상품", "price": 2990, "orig": 4390, "unitLabel": "입당 598원", "unitPrice": 598.0, "unit": "입", "img": "https://img.tcdn.kr/WebLink/11954/4d5942f5-3319-4a0d-8a37-5e19fc90e21c.jpg"}, {"mart": 0, "name": "농심)프링글스오리지날 110g", "category": "공산문자상품", "price": 1990, "orig": 2490, "unitLabel": "100g당 1,809원", "unitPrice": 1809.090909090909, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/a453af3a-8507-4fae-81e7-7879ceb88330.jpg"}, {"mart": 0, "name": "해태)오예스기획 16P+2P", "category": "공산문자상품", "price": 5990, "orig": 7990, "unitLabel": "개당 333원", "unitPrice": 332.77777777777777, "unit": "개", "img": "https://s3.ap-northeast-2.amazonaws.com/products.key/main/%ED%95%B4%ED%83%9C_%ED%95%B4%ED%83%9C-%EC%98%A4%EC%98%88%EC%8A%A4-8000%EB%A5%98_8801019313233_1.png"}, {"mart": 0, "name": "제당)찹쌀호떡믹스 400g", "category": "공산문자상품", "price": 2390, "orig": 4590, "unitLabel": "100g당 598원", "unitPrice": 597.5, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/d192a1aa-54ff-48f3-8074-9abbfe723bd3.jpg"}, {"mart": 0, "name": "청정원)순창양념듬뿍쌈장 500g", "category": "공산문자상품", "price": 1990, "orig": 4990, "unitLabel": "100g당 398원", "unitPrice": 398.0, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/d427204d-dbc9-4e7b-8b55-dfa6719471f9.jpg"}, {"mart": 0, "name": "청정원)짱아찌간장소스 1.7L", "category": "공산문자상품", "price": 4990, "orig": 8990, "unitLabel": "100ml당 294원", "unitPrice": 293.52941176470586, "unit": "100ml", "img": "https://img.tcdn.kr/WebLink/11954/f0226454-b13a-4ed4-8308-9ec110491811.jpg"}, {"mart": 0, "name": "동원)자연산진골뱅이 300g", "category": "공산문자상품", "price": 5990, "orig": 8990, "unitLabel": "100g당 1,997원", "unitPrice": 1996.6666666666665, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/c425b189-3640-4f82-ac21-2da7c0b5a641.jpg"}, {"mart": 0, "name": "삼립)단팥호빵 360g", "category": "공산문자상품", "price": 3990, "orig": 6990, "unitLabel": "100g당 1,108원", "unitPrice": 1108.3333333333335, "unit": "100g", "img": "https://s3.ap-northeast-2.amazonaws.com/products.key/main/삼립_단팥호빵-380g_8801068407075_1.png"}, {"mart": 0, "name": "매일)엔요기획 5+5입", "category": "공산문자상품", "price": 2990, "orig": 4990, "unitLabel": "개당 299원", "unitPrice": 299.0, "unit": "개", "img": "https://s3.ap-northeast-2.amazonaws.com/products.key/main/매일_엔요기획-10입_8801121772416.png"}, {"mart": 0, "name": "동원)개성왕만두 1.2kg", "category": "공산문자상품", "price": 7990, "orig": 13900, "unitLabel": "100g당 666원", "unitPrice": 665.8333333333334, "unit": "100g", "img": "https://s3.ap-northeast-2.amazonaws.com/products.key/main/동원_개성고기왕만두-1.2kg_8801047305033_1.png"}, {"mart": 0, "name": "제당)삼호꼬치어묵 324g", "category": "공산문자상품", "price": 4990, "orig": 6590, "unitLabel": "100g당 1,540원", "unitPrice": 1540.1234567901233, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/b63efb3d-9e1c-4421-8b2f-6a165af1be32.jpg"}, {"mart": 0, "name": "달솔)참순대 500g", "category": "공산문자상품", "price": 2990, "orig": 3490, "unitLabel": "100g당 598원", "unitPrice": 598.0, "unit": "100g", "img": "https://s3.ap-northeast-2.amazonaws.com/products.key/main/%EB%8B%AC%EC%86%94_%EC%B0%B8%EC%88%9C%EB%8C%80-500g_8809185820104_1.png"}, {"mart": 0, "name": "한성)런천미트 340g", "category": "공산문자상품", "price": 1990, "orig": 2590, "unitLabel": "100g당 585원", "unitPrice": 585.2941176470588, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/dbb4d024-cf95-481e-9986-5e089ca5bb7d.jpg"}, {"mart": 0, "name": "매일)바이오프로바이오틱그릭요거트 400g", "category": "공산문자상품", "price": 2990, "orig": 5290, "unitLabel": "100g당 748원", "unitPrice": 747.5, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/42d5e019-65e4-4d00-bc5c-1526fa399bdb.jpg"}, {"mart": 0, "name": "제당)단단한큰두부 800g", "category": "공산문자상품", "price": 1990, "orig": 3790, "unitLabel": "100g당 249원", "unitPrice": 248.74999999999997, "unit": "100g", "img": "https://img.tcdn.kr/WebLink/11954/70258e7e-2b95-473d-9e19-8078e2f71f4d.jpg"}]], "date": "2026-12-07"};
+const won = n => n == null ? "" : n.toLocaleString("ko-KR") + "원";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const martName = i => DATA.marts[i].store;
+let tab = DATA.marts.length > 1 ? "compare" : "mart-0";
+
+document.getElementById("meta").textContent =
+  `${DATA.date} 기준 · 마트 ${DATA.marts.length}곳 · 상품 ${DATA.lists.reduce((a, l) => a + l.length, 0)}개`;
+document.getElementById("marts").innerHTML = DATA.marts.map(m =>
+  `<a class="mart-chip" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.store)} ↗</a>`).join("");
+
+function renderTabs() {
+  const tabs = [["compare", "가격 비교"], ...DATA.marts.map((m, i) => [`mart-${i}`, m.store])];
+  const el = document.getElementById("tabs");
+  el.innerHTML = tabs.map(([id, label]) =>
+    `<button class="tab" role="tab" data-id="${id}" aria-selected="${id === tab}">${esc(label)}</button>`).join("");
+  el.querySelectorAll(".tab").forEach(b => b.onclick = () => { tab = b.dataset.id; renderTabs(); render(); });
+}
+
+function match(q, ...fields) { return !q || fields.some(f => String(f).includes(q)); }
+
+function renderCompare(q) {
+  if (DATA.marts.length < 2)
+    return `<div class="empty">마트를 2곳 이상 등록하면<br>같은 상품의 가격 비교가 여기에 표시됩니다.</div>`;
+  const groups = DATA.compare.filter(g => match(q, g.key, ...g.rows.map(r => r.name)));
+  if (!groups.length) return `<div class="empty">비교할 수 있는 상품이 없습니다.</div>`;
+  return groups.map(g => `
+    <section class="card">
+      <h2><span>${esc(g.key)}</span>${g.gap > 0 ? `<span class="gap">최대 ${g.gap}% 차이</span>` : ""}</h2>
+      ${g.rows.map(r => `
+        <div class="row${r.best ? " best" : ""}">
+          <div class="mart">${esc(martName(r.mart))}</div>
+          <div><div class="name">${esc(r.name)}${r.best ? '<span class="badge">최저</span>' : ""}</div>
+            ${r.unitLabel ? `<div class="unit">${esc(r.unitLabel)}</div>` : ""}</div>
+          <div class="price"><b>${won(r.price)}</b>${r.orig ? `<s>${won(r.orig)}</s>` : ""}</div>
+        </div>`).join("")}
+      <div class="note">${g.byUnit ? "단위가격 기준 비교" : "규격이 달라 판매가 기준 비교 — 용량을 확인하세요"}</div>
+    </section>`).join("");
+}
+
+function renderMart(i, q) {
+  const items = DATA.lists[i].filter(r => match(q, r.name, r.category));
+  if (!items.length) return `<div class="empty">상품이 없습니다.</div>`;
+  return `<div class="grid">${items.map(r => {
+    const off = r.orig ? Math.round((1 - r.price / r.orig) * 100) : 0;
+    return `<div class="item">
+      <img loading="lazy" src="${esc(r.img)}" alt="" onerror="this.style.visibility='hidden'">
+      <div class="body"><div class="cat">${esc(r.category)}</div><div class="name">${esc(r.name)}</div>
+        <div class="price">${off > 0 ? `<span class="off">${off}%</span>` : ""}<b>${won(r.price)}</b>${r.orig ? `<s>${won(r.orig)}</s>` : ""}</div>
+        ${r.unitLabel ? `<div class="unit" style="font-size:12px;color:var(--sub)">${esc(r.unitLabel)}</div>` : ""}
+      </div></div>`;
+  }).join("")}</div>`;
+}
+
+function render() {
+  const q = document.getElementById("q").value.trim();
+  document.getElementById("main").innerHTML =
+    tab === "compare" ? renderCompare(q) : renderMart(+tab.split("-")[1], q);
+}
+document.getElementById("q").oninput = render;
+renderTabs(); render();
+</script>
+</body>
+</html>
