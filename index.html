@@ -90,7 +90,7 @@ let tab = DATA.marts.length > 1 ? "compare" : "mart-0";
 document.getElementById("meta").textContent =
   `${DATA.date} 기준 · 마트 ${DATA.marts.length}곳 · 상품 ${DATA.lists.reduce((a, l) => a + l.length, 0)}개`;
 document.getElementById("marts").innerHTML = DATA.marts.map(m =>
-  `<a class="mart-chip" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.store)} ↗</a>`).join("");
+  `<a class="mart-chip" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.store)}${m.date !== DATA.date ? ` · ${esc(m.date)} 자료` : ""} ↗</a>`).join("");
 
 function renderTabs() {
   const tabs = [["compare", "가격 비교"], ...DATA.marts.map((m, i) => [`mart-${i}`, m.store])];
@@ -117,7 +117,7 @@ function renderCompare(q) {
             ${r.unitLabel ? `<div class="unit">${esc(r.unitLabel)}</div>` : ""}</div>
           <div class="price"><b>${won(r.price)}</b>${r.orig ? `<s>${won(r.orig)}</s>` : ""}</div>
         </div>`).join("")}
-      <div class="note">${g.byUnit ? "단위가격 기준 비교" : "규격이 달라 판매가 기준 비교 — 용량을 확인하세요"}</div>
+      <div class="note">${g.byUnit ? `${esc(g.byUnit)}당 가격 기준 비교` : "규격이 서로 달라 최저가를 판단하지 않았습니다 — 용량을 확인하세요"}</div>
     </section>`).join("");
 }
 
