@@ -239,7 +239,7 @@ renderTabs(); render();
 // ---- 공유하기: 휴대폰은 공유 창(카톡 등), 안 되면 주소 복사 ----
 const pushMsg = t => { document.getElementById("push-msg").textContent = t; };
 document.getElementById("share-btn").onclick = async () => {
-  const url = location.origin + location.pathname;
+  const url = "https://is.gd/martflyer";  // 단축 주소 (is.gd -> https://jwgdev.github.io/market-flyer/)
   if (navigator.share) {
     try { await navigator.share({ title: "오늘의 마트 전단 비교", text: "동네 마트 전단, 어디가 더 쌀까?", url }); } catch {}
     return;
