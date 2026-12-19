@@ -144,7 +144,20 @@ function renderTabs() {
 }
 
 const norm = s => String(s ?? "").toLowerCase().replace(/\s+/g, "");
-function match(q, ...fields) { const n = norm(q); return !n || fields.some(f => norm(f).includes(n)); }
+// 묶음 검색어: [검색어들, 찾을 단어들] — 계란·달걀로 찾으면 특란·왕란·유정란 …까지 (특란으로 찾으면 특란만)
+const SEARCH_GROUPS = [
+  [["계란", "달걀"], ["계란", "달걀", "특란", "왕란", "대란", "중란", "소란", "판란", "유정란", "구운란", "맥반석란", "메추리알"]],
+];
+function terms(q) {
+  const n = norm(q);
+  const g = SEARCH_GROUPS.find(([keys]) => keys.includes(n));
+  return g ? g[1].map(norm) : [n];
+}
+function match(q, ...fields) {
+  if (!norm(q)) return true;
+  const ts = terms(q);
+  return fields.some(f => { const v = norm(f); return ts.some(t => v.includes(t)); });
+}
 
 function renderCompare(q) {
   if (DATA.marts.length < 2)
