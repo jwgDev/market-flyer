@@ -139,8 +139,9 @@ function renderTabs() {
   const tabs = [["compare", "가격 비교"], ["drops", `지난번보다 내림${DATA.drops.length ? " " + DATA.drops.length : ""}`], ...DATA.marts.map((m, i) => [`mart-${i}`, m.store])];
   const el = document.getElementById("tabs");
   el.innerHTML = tabs.map(([id, label]) =>
-    `<button class="tab" role="tab" data-id="${id}" aria-selected="${id === tab}">${esc(label)}</button>`).join("");
-  el.querySelectorAll(".tab").forEach(b => b.onclick = () => { tab = b.dataset.id; renderTabs(); render(); });
+    `<button class="tab" role="tab" data-id="${id}" aria-selected="${id === tab && !searching()}">${esc(label)}</button>`).join("");
+  el.querySelectorAll(".tab").forEach(b => b.onclick = () => {  // 검색 중에 탭을 누르면 검색을 지우고 그 탭으로
+    tab = b.dataset.id; document.getElementById("q").value = ""; renderTabs(); render(); });
 }
 
 const norm = s => String(s ?? "").toLowerCase().replace(/\s+/g, "");
@@ -226,12 +227,14 @@ function renderMart(i, q) {
   }).join("")}</div>`;
 }
 
+// 검색창은 통합검색: 어느 탭에 있든 검색어가 있으면 모든 마트에서 찾음 (비교 품목 + 전체 상품)
+const searching = () => !!document.getElementById("q").value.trim();
 function render() {
   const q = document.getElementById("q").value.trim();
   document.getElementById("main").innerHTML =
-    tab === "compare" ? renderCompare(q) : tab === "drops" ? renderDrops(q) : renderMart(+tab.split("-")[1], q);
+    q ? renderCompare(q) : tab === "compare" ? renderCompare("") : tab === "drops" ? renderDrops("") : renderMart(+tab.split("-")[1], "");
 }
-document.getElementById("q").oninput = render;
+document.getElementById("q").oninput = () => { renderTabs(); render(); };
 
 // 비교/내림 탭에서 상품을 누르면 해당 마트 탭으로 이동해 그 상품을 보여줌
 document.getElementById("main").addEventListener("click", e => {
